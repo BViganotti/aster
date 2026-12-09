@@ -34,7 +34,8 @@ roughly 2,000 more lines outside the Rust count.
 
 ## Commits
 
-- 100 commits at the time of this report, every one building on the tree.
+- 101 commits at the time of this report, every one building on the tree.
+- Public repository: <https://github.com/BViganotti/aster> (branch `main`).
 - No CI/CD workflows; no `.github/` directory.
 - Planning files (`PLAN.md`, `REQUIREMENTS.md`, `AGENT_PROMPT.md`) are kept local
   by `.gitignore` and are not part of the public project.
