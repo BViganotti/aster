@@ -1,0 +1,24 @@
+trait Score {
+    fn score(self) -> i32;
+}
+
+impl Score for i32 {
+    fn score(self) -> i32 {
+        self * 2
+    }
+}
+
+struct Wrapper<T> {
+    value: T,
+}
+
+fn identity<T>(value: T) -> T {
+    value
+}
+
+fn main() -> i32 {
+    let w = Wrapper { value: identity(21) };
+    print(w.value.score());
+    let big: Wrapper<i64> = Wrapper { value: identity(3i64) };
+    big.value as i32
+}
