@@ -534,11 +534,11 @@ impl<'a> Instance<'a> {
             if ty.params.len() != args.len() {
                 return Err(RuntimeTrap::new("import argument count mismatch"));
             }
-            self.call_import(&import.name, &args)?;
+            let value = self.call_import(&import.name, &args)?;
             return Ok(if ty.results.is_empty() {
                 None
             } else {
-                Some(WasmValue::I32(0))
+                Some(value.unwrap_or(WasmValue::I32(0)))
             });
         }
         let defined = (index - imported) as usize;
@@ -578,8 +578,17 @@ impl<'a> Instance<'a> {
         result
     }
 
-    fn call_import(&mut self, name: &str, args: &[WasmValue]) -> Result<(), RuntimeTrap> {
+    fn call_import(
+        &mut self,
+        name: &str,
+        args: &[WasmValue],
+    ) -> Result<Option<WasmValue>, RuntimeTrap> {
         match name {
+            "src_len" => return Ok(Some(WasmValue::I32(self.host.src_len() as u32))),
+            "src_byte" => {
+                let index = args.first().and_then(|v| v.as_i32()).unwrap_or(0);
+                return Ok(Some(WasmValue::I32(self.host.src_byte(index) as u32)));
+            }
             "print_i32" => self
                 .host
                 .print_i32(args.first().and_then(|v| v.as_i32()).unwrap_or(0)),
@@ -612,7 +621,7 @@ impl<'a> Instance<'a> {
                 )))
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     fn step(&mut self) -> Result<(), RuntimeTrap> {
@@ -993,11 +1002,22 @@ impl<'a> Instance<'a> {
                     };
                     frame.stack.push(WasmValue::F64(value));
                 }
+                0xa7 => {
+                    let value = pop_u64(frame)?;
+                    frame.stack.push(WasmValue::I32(value as u32));
+                }
+                0xaa => {
+                    let value = pop_f64(frame)?;
+                    if !value.is_finite() || value < i32::MIN as f64 || value > i32::MAX as f64 {
+                        return Err(RuntimeTrap::new("f64 to i32 conversion overflow"));
+                    }
+                    frame.stack.push(WasmValue::I32(value as i32 as u32));
+                }
                 0xac => {
                     let value = pop_i32(frame)?;
                     frame.stack.push(WasmValue::I64(value as i64 as u64));
                 }
-                0xae => {
+                0xb0 => {
                     let value = pop_f64(frame)?;
                     if !value.is_finite() || value < i64::MIN as f64 || value > i64::MAX as f64 {
                         return Err(RuntimeTrap::new("f64 to i64 conversion overflow"));
@@ -1005,30 +1025,12 @@ impl<'a> Instance<'a> {
                     frame.stack.push(WasmValue::I64(value as i64 as u64));
                 }
                 0xb7 => {
-                    let value = pop_u64(frame)?;
-                    frame.stack.push(WasmValue::I32(value as u32));
-                }
-                0xb8 => {
-                    let value = pop_f64(frame)?;
-                    if !value.is_finite() || value < i32::MIN as f64 || value > i32::MAX as f64 {
-                        return Err(RuntimeTrap::new("f64 to i32 conversion overflow"));
-                    }
-                    frame.stack.push(WasmValue::I32(value as i32 as u32));
-                }
-                0xbb => {
                     let value = pop_i32(frame)?;
                     frame.stack.push(WasmValue::F64(value as f64));
                 }
-                0xbd => {
+                0xb9 => {
                     let value = pop_i64(frame)?;
                     frame.stack.push(WasmValue::F64(value as f64));
-                }
-                0xbe => {
-                    let value = pop_f64(frame)?;
-                    if !value.is_finite() || value < i64::MIN as f64 || value > i64::MAX as f64 {
-                        return Err(RuntimeTrap::new("f64 to i64 conversion overflow"));
-                    }
-                    frame.stack.push(WasmValue::I64(value as i64 as u64));
                 }
                 other => {
                     return Err(RuntimeTrap::new(format!(
