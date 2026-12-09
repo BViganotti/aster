@@ -1,0 +1,15 @@
+fn seed(k: i32) -> i32 { if k > 0 { k } else { 0 } }
+fn bump(x: i32) -> i32 { x + 1 }
+fn main() -> i32 {
+    let a = seed(2);
+    let b = seed(3);
+    let mut s = 0;
+    let mut i = 0;
+    while i < 300 {
+        let k = (a * 2 + b * 3) * (a + b);
+        s = bump(s + k);
+        i = i + 1;
+    }
+    print(s);
+    s
+}
