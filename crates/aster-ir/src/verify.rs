@@ -34,8 +34,10 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
             message: "duplicate function key".into(),
         });
     }
+    let functions: BTreeMap<&str, &Function> =
+        module.funcs.iter().map(|f| (f.key.as_str(), f)).collect();
     for function in &module.funcs {
-        verify_function(function, &keys)?;
+        verify_function(function, &keys, &functions)?;
     }
     if let Some(entry) = &module.entry {
         if !keys.contains(entry.as_str()) {
@@ -57,7 +59,11 @@ fn err(function: &Function, block: Option<BlockId>, message: impl Into<String>) 
     }
 }
 
-fn verify_function(function: &Function, keys: &BTreeSet<&str>) -> Result<(), VerifyError> {
+fn verify_function(
+    function: &Function,
+    keys: &BTreeSet<&str>,
+    functions: &BTreeMap<&str, &Function>,
+) -> Result<(), VerifyError> {
     if function.blocks.is_empty() {
         return Err(err(function, None, "function has no blocks"));
     }
@@ -198,7 +204,7 @@ fn verify_function(function: &Function, keys: &BTreeSet<&str>) -> Result<(), Ver
                     check_use(function, &definitions, &dom, block.id, index, value)?;
                 }
             }
-            verify_inst(function, block, index, inst, keys)?;
+            verify_inst(function, block, index, inst, keys, functions)?;
         }
         if let Some(Terminator::CondBranch { cond, .. }) = &block.term {
             let _ = cond;
@@ -299,6 +305,7 @@ fn verify_inst(
     index: usize,
     inst: &Inst,
     keys: &BTreeSet<&str>,
+    functions: &BTreeMap<&str, &Function>,
 ) -> Result<(), VerifyError> {
     let ty = |value: ValueId| function.value_ty(value);
     let same = |value: ValueId, expected: &Ty| ty(value) == Some(expected);
@@ -439,7 +446,21 @@ fn verify_inst(
             }
         }
         InstKind::Call { func, args } => {
-            if let Some(_intrinsic) = intrinsic_ret(func) {
+            if func == "@src_len" {
+                if !args.is_empty() || inst.ty != Ty::I32 {
+                    return Err(err(function, Some(block.id), "src_len type mismatch"));
+                }
+            } else if func == "@src_byte" {
+                if args.len() != 1 {
+                    return Err(err(function, Some(block.id), "src_byte arity"));
+                }
+                let arg_ty = ty(args[0]).ok_or_else(|| {
+                    err(function, Some(block.id), "src_byte argument missing")
+                })?;
+                if arg_ty != &Ty::I32 || inst.ty != Ty::I32 {
+                    return Err(err(function, Some(block.id), "src_byte type mismatch"));
+                }
+            } else if let Some(_intrinsic) = intrinsic_ret(func) {
                 if args.len() != 1 {
                     return Err(err(function, Some(block.id), "print arity"));
                 }
@@ -458,6 +479,41 @@ fn verify_inst(
                     Some(block.id),
                     format!("call to unknown function `{func}`"),
                 ));
+            } else {
+                let callee = functions[func.as_str()];
+                if args.len() != callee.params.len() {
+                    return Err(err(
+                        function,
+                        Some(block.id),
+                        "call argument count mismatch",
+                    ));
+                }
+                for (arg, param) in args.iter().zip(&callee.params) {
+                    let arg_ty = ty(*arg).ok_or_else(|| {
+                        err(function, Some(block.id), "call argument missing")
+                    })?;
+                    let param_ty = callee.value_ty(*param).ok_or_else(|| {
+                        err(function, Some(block.id), "callee parameter type missing")
+                    })?;
+                    if arg_ty != param_ty {
+                        return Err(err(
+                            function,
+                            Some(block.id),
+                            format!(
+                                "call argument type {} does not match parameter {}",
+                                arg_ty.display_name(),
+                                param_ty.display_name()
+                            ),
+                        ));
+                    }
+                }
+                if &inst.ty != &callee.ret {
+                    return Err(err(
+                        function,
+                        Some(block.id),
+                        "call result type does not match callee return type",
+                    ));
+                }
             }
         }
         InstKind::Alloc { ty: alloc_ty, size } => {
