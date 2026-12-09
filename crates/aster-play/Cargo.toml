@@ -14,3 +14,4 @@ aster-ir = { path = "../aster-ir" }
 aster-opt = { path = "../aster-opt" }
 aster-wasm = { path = "../aster-wasm" }
 aster-eval = { path = "../aster-eval" }
+aster-tools = { path = "../aster-tools" }
