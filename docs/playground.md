@@ -47,6 +47,15 @@ loads no fonts, scripts, or assets from the network.
 
 `tests/browser_smoke.rs` starts the server, opens the page in headless Chrome,
 compiles and runs the default example, and checks DOM markers containing the
-output and return value. When Chrome is not installed the test skips. A
-Playwright harness would use the same URL and visible controls; Playwright is not
-a build dependency of this repository.
+output and return value. When Chrome is not installed the test skips.
+
+`tests/playground.cjs` is an optional Playwright smoke test. It edits the
+editor, compiles, inspects the SSA tab for a phi node, runs the WASM module, and
+checks output and return value. Playwright is not a repository dependency;
+install `playwright-core` in a scratch directory and run:
+
+```sh
+NODE_PATH=/path/to/node_modules ASTER_URL="$URL" node tests/playground.cjs
+```
+
+It uses the local Chrome binary unless `PLAYWRIGHT_CHROME` is set.

@@ -68,11 +68,13 @@ host imports, runs `main`, and verifies the DOM markers for output (`7`) and
 return value (`0`). The server uses a random token, binds only `127.0.0.1`, and
 compiles assets into the binary.
 
-Playwright is not installed in this environment and is not a project
-dependency, so the browser test uses Chrome's headless mode directly. The
-Playground exposes the same DOM and controls a Playwright script would drive.
-This is the one acceptance criterion not exercised with the named tool; the gap
-is recorded in [LIMITATIONS.md](LIMITATIONS.md).
+`tests/playground.cjs` is an optional Playwright test (Playwright is not a
+repository dependency). It was run against the local Chrome binary with
+`playwright-core` in a scratch directory: it edited the editor, compiled,
+verified that the SSA tab contains a phi node, ran the WASM module, and observed
+`42` output with return value `3`. The checked-in cargo suite also includes a
+headless Chrome smoke test that skips when Chrome is absent. See
+[LIMITATIONS.md](LIMITATIONS.md) for the dependency policy.
 
 ## Self-hosting
 

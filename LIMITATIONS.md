@@ -62,9 +62,10 @@ code generation remain Rust implementations.
   rename), not a JSON-RPC daemon. Rename is spelling-based within a file.
 - The package format is a local-path subset with no registry network access,
   semantic-version solver, or checksum verification.
-- Playwright is not installed in the build environment and is not a dependency.
-  The browser smoke test uses headless Chrome directly; it is skipped when
-  Chrome is absent. See `FINAL_REPORT.md`.
+- Playwright is not a repository dependency. An optional Playwright script
+  (`tests/playground.cjs`) was run against the local Chrome binary to verify the
+  edit/compile/SSA/run flow; the default cargo suite also includes a headless
+  Chrome smoke test that is skipped when Chrome is absent.
 
 ## Testing and coverage
 
