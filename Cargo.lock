@@ -116,6 +116,7 @@ dependencies = [
 name = "aster-wasm"
 version = "0.1.0"
 dependencies = [
+ "aster-eval",
  "aster-ir",
  "aster-lex",
  "aster-opt",

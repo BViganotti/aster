@@ -10,4 +10,7 @@ aster-lex = { path = "../aster-lex" }
 aster-parse = { path = "../aster-parse" }
 aster-types = { path = "../aster-types" }
 aster-ir = { path = "../aster-ir" }
+
+[dev-dependencies]
+aster-eval = { path = "../aster-eval" }
 aster-opt = { path = "../aster-opt" }
