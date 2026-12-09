@@ -16,9 +16,12 @@ in the 0.x series.
 - Typed SSA IR, dominator analysis, and verifier.
 - Optimizer: constant folding, dead-code elimination, inlining, LICM, and copy
   propagation.
-- Hand-written WebAssembly encoder and linear-memory runtime.
-- Tree-walking reference interpreter.
-- Formatter, package registry, and LSP subset.
-- Embedded Playground server with SSE and a browser UI.
-- Self-hosted frontend subset and bootstrap harness.
-- Conformance, differential, ownership, fuzz, optimizer, and HTTP tests.
+- Hand-written WebAssembly encoder, linear-memory runtime, and host bindings.
+- Tree-walking reference interpreter used as a differential oracle.
+- Formatter, local package registry, and LSP diagnostics/hover/definition/rename.
+- Embedded Playground HTTP/SSE server with token auth and original browser UI.
+- Self-hosted lexical-summary subset with a real bootstrap harness.
+- 300-case conformance matrix, 100+100 ownership suite, 10,000 differential
+  programs, 1,000 malformed inputs, browser smoke test, and 20 benchmarks.
+- Optimizer pipeline verified after every pass, with a 3.27x geometric-mean
+  instruction speedup on the included microbenchmarks.
