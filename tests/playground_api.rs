@@ -70,30 +70,38 @@ fn sse_endpoint_sends_ready_event() {
         server.token
     );
     stream.write_all(request.as_bytes()).unwrap();
-    let mut buffer = [0u8; 4096];
-    let read = stream.read(&mut buffer).unwrap();
-    let text = String::from_utf8_lossy(&buffer[..read]);
-    assert!(text.contains("text/event-stream"));
-    assert!(text.contains("event: ready"));
-    assert!(text.contains("data: {"));
+    let mut text = String::new();
+    for _ in 0..4 {
+        let mut buffer = [0u8; 4096];
+        let read = stream.read(&mut buffer).unwrap();
+        if read == 0 {
+            break;
+        }
+        text.push_str(&String::from_utf8_lossy(&buffer[..read]));
+        if text.contains("event: ready") {
+            break;
+        }
+    }
+    assert!(text.contains("text/event-stream"), "{text}");
+    assert!(text.contains("event: ready"), "{text}");
+    assert!(text.contains("data: {"), "{text}");
 }
 
 #[test]
 fn unauthorized_and_missing_routes_are_rejected() {
     let server = aster_play::start(0, false).unwrap();
-    let (status, _) = request(
-        &server,
-        "GET",
-        "/?token=wrong",
-        "",
-    );
-    // The helper sends a valid header, so this is authorized; use a raw request.
-    assert_eq!(status, 200);
+    let mut stream = TcpStream::connect(server.addr).unwrap();
+    stream
+        .write_all(b"GET /?token=wrong HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    let mut response = String::new();
+    let _ = stream.read_to_string(&mut response);
+    assert!(response.contains("403"), "{response}");
     let mut stream = TcpStream::connect(server.addr).unwrap();
     stream
         .write_all(b"GET /api/nope HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
         .unwrap();
     let mut response = String::new();
     let _ = stream.read_to_string(&mut response);
-    assert!(response.contains("404"));
+    assert!(response.contains("404"), "{response}");
 }
