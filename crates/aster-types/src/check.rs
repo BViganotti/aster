@@ -1616,6 +1616,34 @@ impl<'a> Checker<'a> {
                 callee.span,
             ));
         }
+        if name == "src_len" {
+            if !type_args.is_empty() || !args.is_empty() {
+                return Err(self.err("`src_len` takes no arguments", span));
+            }
+            return Ok(TExpr {
+                kind: TExprKind::Call {
+                    func: "@src_len".into(),
+                    args: Vec::new(),
+                },
+                ty: Ty::I32,
+                span,
+            });
+        }
+        if name == "src_byte" {
+            if !type_args.is_empty() || args.len() != 1 {
+                return Err(self.err("`src_byte` takes exactly one i32 argument", span));
+            }
+            let index = self.check_expr(ctx, &args[0], Some(&Ty::I32))?;
+            let index = self.coerce(index, &Ty::I32, args[0].span)?;
+            return Ok(TExpr {
+                kind: TExprKind::Call {
+                    func: "@src_byte".into(),
+                    args: vec![index],
+                },
+                ty: Ty::I32,
+                span,
+            });
+        }
         if name == "print" {
             if !type_args.is_empty() {
                 return Err(self.err("`print` does not take type arguments", span));
@@ -2815,111 +2843,160 @@ impl<'a> Checker<'a> {
         arms: &[TArm],
         span: Span,
     ) -> Result<(), Diagnostic> {
-        if arms.iter().any(|a| self.irrefutable(&a.pattern, ty)) {
+        let patterns: Vec<&TPattern> = arms.iter().map(|arm| &arm.pattern).collect();
+        if self.patterns_exhaustive(ty, &patterns) {
             return Ok(());
         }
-        match ty {
-            Ty::Bool => {
-                let mut seen_true = false;
-                let mut seen_false = false;
-                for arm in arms {
-                    match &arm.pattern.kind {
-                        TPatternKind::Bool(true) => seen_true = true,
-                        TPatternKind::Bool(false) => seen_false = true,
-                        _ => {}
-                    }
-                }
-                if seen_true && seen_false {
-                    Ok(())
-                } else {
-                    let missing = if !seen_true { "true" } else { "false" };
-                    Err(Diagnostic::error(
-                        format!("non-exhaustive match; missing pattern `{missing}`"),
-                        span,
-                    ))
-                }
-            }
-            Ty::Enum(enum_name, enum_args) => {
-                let key = Ty::Enum(enum_name.clone(), enum_args.clone()).key();
-                let def = self.enums.get(&key).ok_or_else(|| {
-                    Diagnostic::error(
-                        format!("internal: missing enum layout `{enum_name}`"),
-                        span,
-                    )
-                })?;
+        if let Ty::Enum(enum_name, enum_args) = ty {
+            let key = Ty::Enum(enum_name.clone(), enum_args.clone()).key();
+            if let Some(def) = self.enums.get(&key) {
                 let mut missing = Vec::new();
                 for (idx, variant) in def.variants.iter().enumerate() {
-                    let covered = arms.iter().any(|arm| match &arm.pattern.kind {
-                        TPatternKind::Enum {
-                            key: arm_key,
-                            variant: arm_variant,
-                            fields,
-                        } if arm_key == &key && *arm_variant == idx => fields
-                            .iter()
-                            .zip(&variant.fields)
-                            .all(|(pat, field)| self.irrefutable(pat, &field.ty)),
-                        _ => false,
-                    });
-                    if !covered {
+                    let matching: Vec<&TPattern> = patterns
+                        .iter()
+                        .copied()
+                        .filter(|pattern| {
+                            matches!(
+                                &pattern.kind,
+                                TPatternKind::Enum { variant: v, .. } if *v == idx
+                            )
+                        })
+                        .collect();
+                    if !self.variant_covered(&def.variants[idx], &matching) {
                         missing.push(variant.name.clone());
                     }
                 }
-                if missing.is_empty() {
-                    Ok(())
-                } else {
-                    Err(Diagnostic::error(
+                if !missing.is_empty() {
+                    return Err(Diagnostic::error(
                         format!(
                             "non-exhaustive match; missing variant{} {}",
                             if missing.len() == 1 { "" } else { "s" },
                             missing
                                 .iter()
-                                .map(|n| format!("`{n}`"))
+                                .map(|name| format!("`{name}`"))
                                 .collect::<Vec<_>>()
                                 .join(", ")
                         ),
                         span,
-                    ))
+                    ));
                 }
+            }
+        }
+        Err(Diagnostic::error(
+            "non-exhaustive match; add a wildcard pattern",
+            span,
+        ))
+    }
+
+    fn patterns_exhaustive(&self, ty: &Ty, patterns: &[&TPattern]) -> bool {
+        if patterns.iter().any(|pattern| self.irrefutable(pattern, ty)) {
+            return true;
+        }
+        match ty {
+            Ty::Never => true,
+            Ty::Bool => {
+                let mut seen_true = false;
+                let mut seen_false = false;
+                for pattern in patterns {
+                    match pattern.kind {
+                        TPatternKind::Bool(true) => seen_true = true,
+                        TPatternKind::Bool(false) => seen_false = true,
+                        _ => {}
+                    }
+                }
+                seen_true && seen_false
+            }
+            Ty::Enum(enum_name, enum_args) => {
+                let key = Ty::Enum(enum_name.clone(), enum_args.clone()).key();
+                let Some(def) = self.enums.get(&key) else {
+                    return false;
+                };
+                def.variants.iter().enumerate().all(|(idx, variant)| {
+                    let matching: Vec<&TPattern> = patterns
+                        .iter()
+                        .copied()
+                        .filter(|pattern| {
+                            matches!(
+                                &pattern.kind,
+                                TPatternKind::Enum { variant: v, .. } if *v == idx
+                            )
+                        })
+                        .collect();
+                    self.variant_covered(variant, &matching)
+                })
             }
             Ty::Struct(struct_name, struct_args) => {
                 let key = Ty::Struct(struct_name.clone(), struct_args.clone()).key();
-                let def = self.structs.get(&key).ok_or_else(|| {
-                    Diagnostic::error(
-                        format!("internal: missing struct layout `{struct_name}`"),
-                        span,
-                    )
-                })?;
-                let covered = arms.iter().any(|arm| match &arm.pattern.kind {
-                    TPatternKind::Struct { key: arm_key, fields } if arm_key == &key => fields
+                let Some(def) = self.structs.get(&key) else {
+                    return false;
+                };
+                let matching: Vec<&TPattern> = patterns
+                    .iter()
+                    .copied()
+                    .filter(|pattern| matches!(&pattern.kind, TPatternKind::Struct { .. }))
+                    .collect();
+                if matching.is_empty() {
+                    return false;
+                }
+                if def.fields.len() == 1 {
+                    let field_ty = &def.fields[0].ty;
+                    let field_patterns: Vec<&TPattern> = matching
                         .iter()
-                        .zip(&def.fields)
-                        .all(|((_, pat), field)| self.irrefutable(pat, &field.ty)),
-                    _ => false,
-                });
-                if covered {
-                    Ok(())
+                        .filter_map(|pattern| match &pattern.kind {
+                            TPatternKind::Struct { fields, .. } => fields.first().map(|(_, p)| p),
+                            _ => None,
+                        })
+                        .collect();
+                    return self.patterns_exhaustive(field_ty, &field_patterns);
+                }
+                false
+            }
+            Ty::Ref { inner, .. } => {
+                let inner_patterns: Vec<&TPattern> = patterns
+                    .iter()
+                    .filter_map(|pattern| match &pattern.kind {
+                        TPatternKind::Ref { inner, .. } => Some(inner.as_ref()),
+                        _ => None,
+                    })
+                    .collect();
+                if inner_patterns.is_empty() {
+                    false
                 } else {
-                    Err(Diagnostic::error(
-                        format!(
-                            "non-exhaustive match on struct `{struct_name}`; add a wildcard arm"
-                        ),
-                        span,
-                    ))
+                    self.patterns_exhaustive(inner, &inner_patterns)
                 }
             }
-            Ty::Unit | Ty::Never | Ty::Ref { .. } => Err(Diagnostic::error(
-                "non-exhaustive match; add a wildcard pattern",
-                span,
-            )),
-            Ty::I32 | Ty::I64 | Ty::F64 | Ty::Str => Err(Diagnostic::error(
-                "non-exhaustive match on a primitive value; add a wildcard pattern",
-                span,
-            )),
-            Ty::Var(_) => Err(Diagnostic::error(
-                "non-exhaustive match on an unresolved type",
-                span,
-            )),
+            Ty::I32 | Ty::I64 | Ty::F64 | Ty::Str | Ty::Unit | Ty::Var(_) => false,
         }
+    }
+
+    fn variant_covered(&self, variant: &TyVariant, matching: &[&TPattern]) -> bool {
+        if matching.is_empty() {
+            return false;
+        }
+        if matching.iter().any(|pattern| {
+            matches!(
+                &pattern.kind,
+                TPatternKind::Enum { fields, .. }
+                    if fields
+                        .iter()
+                        .zip(&variant.fields)
+                        .all(|(pat, field)| self.irrefutable(pat, &field.ty))
+            )
+        }) {
+            return true;
+        }
+        if variant.fields.len() == 1 {
+            let field_ty = &variant.fields[0].ty;
+            let field_patterns: Vec<&TPattern> = matching
+                .iter()
+                .filter_map(|pattern| match &pattern.kind {
+                    TPatternKind::Enum { fields, .. } => fields.first(),
+                    _ => None,
+                })
+                .collect();
+            return self.patterns_exhaustive(field_ty, &field_patterns);
+        }
+        false
     }
 
     fn irrefutable(&self, pattern: &TPattern, ty: &Ty) -> bool {
