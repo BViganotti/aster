@@ -8,6 +8,14 @@ pub trait Host {
     fn print_str(&mut self, value: &str);
     fn print_unit(&mut self);
 
+    fn src_len(&mut self) -> i32 {
+        0
+    }
+
+    fn src_byte(&mut self, _index: i32) -> i32 {
+        0
+    }
+
     fn output(&self) -> String {
         String::new()
     }
