@@ -6,10 +6,5 @@ license = "MIT"
 description = "Aster self crate"
 
 [dependencies]
-aster-lex = { path = "../aster-lex" }
-aster-parse = { path = "../aster-parse" }
-aster-types = { path = "../aster-types" }
-aster-ir = { path = "../aster-ir" }
-aster-opt = { path = "../aster-opt" }
+aster-play = { path = "../aster-play" }
 aster-wasm = { path = "../aster-wasm" }
-aster-eval = { path = "../aster-eval" }
