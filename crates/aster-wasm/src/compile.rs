@@ -15,7 +15,9 @@ pub const IMPORT_PRINT_F64: u32 = 2;
 pub const IMPORT_PRINT_BOOL: u32 = 3;
 pub const IMPORT_PRINT_STR: u32 = 4;
 pub const IMPORT_PRINT_UNIT: u32 = 5;
-pub const IMPORT_COUNT: u32 = 6;
+pub const IMPORT_SRC_LEN: u32 = 6;
+pub const IMPORT_SRC_BYTE: u32 = 7;
+pub const IMPORT_COUNT: u32 = 8;
 pub const ALLOC_FUNC_INDEX: u32 = IMPORT_COUNT;
 pub const USER_FUNC_BASE: u32 = IMPORT_COUNT + 1;
 pub const MEMORY_PAGES: u32 = 64;
@@ -90,10 +92,15 @@ pub fn compile(module: &Module) -> Result<CompiledModule, WasmError> {
         params: vec![],
         results: vec![],
     });
-    let alloc_ty = intern(FuncType {
+    let i32_to_i32 = intern(FuncType {
         params: vec![ValType::I32],
         results: vec![ValType::I32],
     });
+    let unit_to_i32 = intern(FuncType {
+        params: vec![],
+        results: vec![ValType::I32],
+    });
+    let alloc_ty = i32_to_i32;
 
     let imports = vec![
         WasmImport {
@@ -125,6 +132,16 @@ pub fn compile(module: &Module) -> Result<CompiledModule, WasmError> {
             module: "env".into(),
             name: "print_unit".into(),
             type_idx: print_unit,
+        },
+        WasmImport {
+            module: "env".into(),
+            name: "src_len".into(),
+            type_idx: unit_to_i32,
+        },
+        WasmImport {
+            module: "env".into(),
+            name: "src_byte".into(),
+            type_idx: i32_to_i32,
         },
     ];
 
@@ -244,6 +261,8 @@ pub fn compile(module: &Module) -> Result<CompiledModule, WasmError> {
             "env.print_bool".into(),
             "env.print_str".into(),
             "env.print_unit".into(),
+            "env.src_len".into(),
+            "env.src_byte".into(),
         ],
         stats,
     })
@@ -491,11 +510,11 @@ impl<'a> Codegen<'a> {
                 self.get(*value);
                 match (&from, to) {
                     (Ty::I32, Ty::I64) => self.body.u8(0xac),
-                    (Ty::I32, Ty::F64) => self.body.u8(0xbb),
-                    (Ty::I64, Ty::I32) => self.body.u8(0xb7),
-                    (Ty::I64, Ty::F64) => self.body.u8(0xbd),
-                    (Ty::F64, Ty::I32) => self.body.u8(0xb8),
-                    (Ty::F64, Ty::I64) => self.body.u8(0xbe),
+                    (Ty::I32, Ty::F64) => self.body.u8(0xb7),
+                    (Ty::I64, Ty::I32) => self.body.u8(0xa7),
+                    (Ty::I64, Ty::F64) => self.body.u8(0xb9),
+                    (Ty::F64, Ty::I32) => self.body.u8(0xaa),
+                    (Ty::F64, Ty::I64) => self.body.u8(0xb0),
                     _ => {}
                 }
                 self.set(inst.value);
@@ -511,6 +530,8 @@ impl<'a> Codegen<'a> {
                     "@print_bool" => IMPORT_PRINT_BOOL,
                     "@print_str" => IMPORT_PRINT_STR,
                     "@print_unit" => IMPORT_PRINT_UNIT,
+                    "@src_len" => IMPORT_SRC_LEN,
+                    "@src_byte" => IMPORT_SRC_BYTE,
                     other => self.func_indices.get(other).copied().unwrap_or(ALLOC_FUNC_INDEX),
                 };
                 self.body.u8(0x10);
