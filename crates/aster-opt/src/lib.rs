@@ -202,3 +202,23 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    use aster_ir::build;
+    use aster_parse::parse_file;
+    use aster_types::{check, CheckOptions};
+
+    #[test]
+    fn shared_reborrow_is_an_ir_cast() {
+        let src = "struct C { value: i32 }\n\
+                   fn read(c: &C) -> i32 { c.value }\n\
+                   fn main() -> i32 { let mut c = C { value: 1 }; let r = &mut c; read(r) }";
+        let parsed = parse_file("t.aster", src).unwrap();
+        let typed = check(&parsed.program, &CheckOptions { require_main: false }).unwrap();
+        let module = build(&typed);
+        let result = optimize(&module, &OptOptions::default()).unwrap();
+        assert!(result.module.render().contains("cast"));
+    }
+}
