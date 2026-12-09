@@ -35,6 +35,7 @@ pub enum TokenKind {
     True,
     False,
     As,
+    For,
     SelfValue,
     SelfType,
 
@@ -101,6 +102,7 @@ impl TokenKind {
             "true" => TokenKind::True,
             "false" => TokenKind::False,
             "as" => TokenKind::As,
+            "for" => TokenKind::For,
             "self" => TokenKind::SelfValue,
             "Self" => TokenKind::SelfType,
             _ => return None,
@@ -158,6 +160,7 @@ impl TokenKind {
             TokenKind::True => "true".into(),
             TokenKind::False => "false".into(),
             TokenKind::As => "as".into(),
+            TokenKind::For => "for".into(),
             TokenKind::SelfValue => "self".into(),
             TokenKind::SelfType => "Self".into(),
             TokenKind::Plus => "+".into(),
