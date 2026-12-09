@@ -40,7 +40,8 @@ cargo run --release -- wasm examples/hello.aster -o hello.wasm
 
 `run` uses the interpreter; `wasm` emits a binary WebAssembly module that can
 be executed by any conforming engine. `compile` prints diagnostics and a
-summary.
+summary. `aster bootstrap` runs the self-hosted lexical-summary harness. The
+default command starts the Playground, which is the product.
 
 ## Language tour
 
@@ -72,7 +73,11 @@ Features:
 - traits and static method dispatch;
 - affine values, moves, shared and mutable borrows with lexical lifetimes;
 - `if`, `while`, `match`, and blocks as expressions;
-- a small set of intrinsics for output.
+- output and host source-byte intrinsics (`print`, `src_len`, `src_byte`);
+- a self-hosted lexical-summary subset compiled to WebAssembly.
+
+See [docs/](docs/README.md) for the language reference, compiler internals, IR,
+WASM ABI, Playground, tools, testing, and the exact self-hosting boundary.
 
 ## Repository layout
 
@@ -83,12 +88,13 @@ Features:
 | `crates/aster-types` | resolution, type checking, traits, exhaustiveness |
 | `crates/aster-own` | moves, borrows, lexical lifetimes |
 | `crates/aster-ir` | typed SSA, blocks, phi nodes, dominators, verifier |
-| `crates/aster-opt` | folding, DCE, inlining, LICM, copy propagation, monomorphization |
+| `crates/aster-opt` | folding, DCE, inlining, LICM, copy propagation, instance report |
 | `crates/aster-wasm` | WebAssembly encoder, runtime, host bindings |
 | `crates/aster-eval` | reference tree-walking interpreter |
 | `crates/aster-tools` | formatter, local package registry, LSP subset |
 | `crates/aster-play` | embedded HTTP/SSE server and Playground assets |
-| `crates/aster-self` | self-hosted frontend subset and bootstrap harness |
+| `crates/aster-self` | self-hosted lexer subset and bootstrap harness |
+| `self/` | Aster source for the self-hosted lexical summary |
 | `examples/` | sample programs |
 | `tests/` | conformance, differential, ownership, fuzz, and Playground tests |
 | `fuzz/` | deterministic malformed-input corpus drivers |
@@ -102,17 +108,22 @@ cargo test
 cargo test --release
 ```
 
-The suite includes parser and type conformance cases, ownership accept/reject
-cases, IR verifier invariants, differential execution between the interpreter
-and compiled WebAssembly, optimizer checks, malformed-input fuzzing, formatter
-and package tests, and HTTP endpoint tests.
+The suite includes a 300-case conformance matrix, 100 valid and 100 invalid
+ownership programs, 10,000 randomized interpreter/WASM differential programs,
+1,000 malformed inputs, IR verifier invariants after every pass, 20 benchmark
+programs, formatter/LSP/package tests, Playground HTTP/SSE tests, a headless
+browser smoke test, and the self-hosted lexer bootstrap. The benchmark suite
+measures a geometric-mean instruction speedup of 3.27x over unoptimized
+WebAssembly; the full report is in [FINAL_REPORT.md](FINAL_REPORT.md).
 
 ## Guarantees and non-goals
 
 - No external crates and no network access at runtime.
 - Hard limits on source size, token count, nesting, and diagnostics.
-- No panics on malformed input.
+- No panics on malformed input within the enforced limits.
 - No native code generation, macros, async, threads, or full Rust-style NLL.
+- Not a full self-hosted compiler; the exact subset is documented in
+  [LIMITATIONS.md](LIMITATIONS.md).
 - No AI features, code completion, or telemetry.
 
 ## License
