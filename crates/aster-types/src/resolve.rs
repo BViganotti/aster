@@ -35,6 +35,12 @@ pub fn collect(program: &Program) -> Result<Decls<'_>, Diagnostic> {
                             field.name_span,
                         ));
                     }
+                    if matches!(field.ty, Type::Ref { .. }) {
+                        return Err(Diagnostic::error(
+                            "reference fields are not supported in structs",
+                            field.span,
+                        ));
+                    }
                 }
                 structs.insert(s.name.clone(), s);
             }
@@ -62,6 +68,22 @@ pub fn collect(program: &Program) -> Result<Decls<'_>, Diagnostic> {
                                         field.name, variant.name
                                     ),
                                     field.name_span,
+                                ));
+                            }
+                            if matches!(field.ty, Type::Ref { .. }) {
+                                return Err(Diagnostic::error(
+                                    "reference fields are not supported in enums",
+                                    field.span,
+                                ));
+                            }
+                        }
+                    }
+                    if let aster_parse::VariantFields::Tuple(types) = &variant.fields {
+                        for ty in types {
+                            if matches!(ty, Type::Ref { .. }) {
+                                return Err(Diagnostic::error(
+                                    "reference fields are not supported in enums",
+                                    ty.span(),
                                 ));
                             }
                         }
