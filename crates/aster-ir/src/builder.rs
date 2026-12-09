@@ -394,7 +394,21 @@ impl<'a> FunctionBuilder<'a> {
                 let addr = self.addr(base_value, idx, field_ty.clone(), span);
                 self.load(addr, field_ty, span)
             }
-            TExprKind::Borrow { place, .. } => self.place_addr(place),
+            TExprKind::Borrow { place, .. } => {
+                let addr = self.place_addr(place);
+                if self.func.value_ty(addr) != Some(&expr.ty) {
+                    self.push(
+                        InstKind::Cast {
+                            value: addr,
+                            to: expr.ty.clone(),
+                        },
+                        expr.ty.clone(),
+                        span,
+                    )
+                } else {
+                    addr
+                }
+            }
             TExprKind::Deref(inner) => {
                 let ptr = self.compile_expr(inner);
                 self.load(ptr, expr.ty.clone(), span)
