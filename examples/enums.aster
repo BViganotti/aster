@@ -1,0 +1,33 @@
+enum Option<T> {
+    Some(T),
+    None,
+}
+
+enum Shape {
+    Circle(i32),
+    Rect { w: i32, h: i32 },
+    Empty,
+}
+
+fn or_else(value: Option<i32>, fallback: i32) -> i32 {
+    match value {
+        Some(v) => v,
+        None => fallback,
+    }
+}
+
+fn area(shape: Shape) -> i32 {
+    match shape {
+        Circle(r) => 3 * r * r,
+        Rect { w, h } => w * h,
+        Empty => 0,
+    }
+}
+
+fn main() -> i32 {
+    let a: Option<i32> = Some(10);
+    let b: Option<i32> = None;
+    print(or_else(a, 0) + or_else(b, 3));
+    let s: Shape = Rect { w: 4, h: 5 };
+    area(s)
+}
