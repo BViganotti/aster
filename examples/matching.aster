@@ -1,0 +1,21 @@
+enum Tree {
+    Leaf(i32),
+    Node(i32, i32),
+}
+
+fn leaves(tree: Tree) -> i32 {
+    match tree {
+        Leaf(v) => v,
+        Node(a, b) => a + b,
+    }
+}
+
+fn main() -> i32 {
+    let mut total = 0;
+    let mut i = 0;
+    while i < 5 {
+        total = total + leaves(Leaf(i));
+        i = i + 1;
+    }
+    total
+}
