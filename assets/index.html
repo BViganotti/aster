@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aster — Language Workbench</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 3l3.2 8.1L27 14l-7.8 2.6L16 25l-3.2-8.4L5 14l7.8-2.9z" fill="currentColor"/>
+      <circle cx="16" cy="14" r="2.2" fill="var(--bg)"/>
+    </svg>
+    <div>
+      <h1>Aster</h1>
+      <p>a local language workbench</p>
+    </div>
+  </div>
+  <div class="actions">
+    <select id="examples" aria-label="Examples"></select>
+    <button id="format" class="ghost" type="button">Format</button>
+    <button id="compile" class="primary" type="button">Compile</button>
+    <button id="run" class="accent" type="button">Compile &amp; Run</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="pane editor-pane">
+    <div class="pane-head">
+      <span>source</span>
+      <span class="hint">⌘/Ctrl + Enter</span>
+    </div>
+    <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Aster source"></textarea>
+    <div class="statusline">
+      <span id="status" class="status idle">ready</span>
+      <span id="timing"></span>
+    </div>
+  </section>
+
+  <section class="pane output-pane">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="output" role="tab">Output</button>
+      <button class="tab" data-tab="diagnostics" role="tab">Diagnostics</button>
+      <button class="tab" data-tab="tokens" role="tab">Tokens</button>
+      <button class="tab" data-tab="types" role="tab">Types</button>
+      <button class="tab" data-tab="ssa" role="tab">SSA</button>
+      <button class="tab" data-tab="optimized" role="tab">Optimized</button>
+      <button class="tab" data-tab="passes" role="tab">Passes</button>
+      <button class="tab" data-tab="wasm" role="tab">WASM</button>
+    </div>
+    <div id="tab-output" class="tab-body active">
+      <pre id="console" class="console" aria-live="polite"></pre>
+      <div id="return" class="return"></div>
+    </div>
+    <div id="tab-diagnostics" class="tab-body">
+      <div id="diagnostics" class="diagnostics"><p class="muted">Compile to see diagnostics.</p></div>
+    </div>
+    <div id="tab-tokens" class="tab-body"><pre id="tokens" class="code"></pre></div>
+    <div id="tab-types" class="tab-body"><pre id="types" class="code"></pre></div>
+    <div id="tab-ssa" class="tab-body"><pre id="ssa" class="code"></pre></div>
+    <div id="tab-optimized" class="tab-body"><pre id="optimized" class="code"></pre></div>
+    <div id="tab-passes" class="tab-body"><div id="passes" class="passes"></div></div>
+    <div id="tab-wasm" class="tab-body"><pre id="wasm" class="code"></pre></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Rust std only · no external crates · no CDN</span>
+  <span id="sse" class="sse">sse: connecting</span>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
