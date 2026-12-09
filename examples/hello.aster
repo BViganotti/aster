@@ -1,0 +1,5 @@
+fn main() -> i32 {
+    print("hello from aster");
+    print(1 + 2 * 3);
+    0
+}
