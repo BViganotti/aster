@@ -77,6 +77,7 @@ dependencies = [
  "aster-opt",
  "aster-own",
  "aster-parse",
+ "aster-tools",
  "aster-types",
  "aster-wasm",
 ]
@@ -85,12 +86,7 @@ dependencies = [
 name = "aster-self"
 version = "0.1.0"
 dependencies = [
- "aster-eval",
- "aster-ir",
- "aster-lex",
- "aster-opt",
- "aster-parse",
- "aster-types",
+ "aster-play",
  "aster-wasm",
 ]
 
