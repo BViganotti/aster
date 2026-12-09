@@ -1,0 +1,6 @@
+fn add(a: i32, b: i32) -> i32 { a + b }
+fn main() -> i32 {
+    let x = add(1, 2) + add(3, 4) + add(5, 6) + add(7, 8) + add(9, 10);
+    print(x);
+    x
+}
