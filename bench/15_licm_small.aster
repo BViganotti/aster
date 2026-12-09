@@ -1,0 +1,14 @@
+fn seed(k: i32) -> i32 { if k > 0 { k } else { 0 } }
+fn main() -> i32 {
+    let a = seed(3);
+    let b = seed(5);
+    let mut s = 0;
+    let mut i = 0;
+    while i < 400 {
+        let k = a * 2 + b * 3;
+        s = s + k;
+        i = i + 1;
+    }
+    print(s);
+    s
+}
