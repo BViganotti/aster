@@ -26,7 +26,7 @@ const PROGRAMS: &[&str] = &[
     "enum E { A, B(i32) } fn main() -> i32 { let e: E = B(2); match e { A => 1, B(v) => v } }",
     "struct P { x: i32 } fn main() -> i32 { let p = P { x: 1 }; p.x }",
     "fn f(x: i32) -> i32 { x + 1 } fn main() -> i32 { f(1) + f(2) }",
-    "fn main() -> bool { true && false || true }",
+    "fn main() -> i32 { if true && false || true { 1 } else { 0 } }",
     "fn main() -> i32 { let a = 1; let b = 2; (a + b) * (a - b) }",
     "trait T { fn t(self) -> i32; } impl T for i32 { fn t(self) -> i32 { self } } fn main() -> i32 { 3.t() }",
     "fn main() -> i32 { let x = 1; { let y = 2; x + y } }",
