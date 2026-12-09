@@ -1,0 +1,16 @@
+[package]
+name = "aster-play"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster play crate"
+
+[dependencies]
+aster-lex = { path = "../aster-lex" }
+aster-parse = { path = "../aster-parse" }
+aster-types = { path = "../aster-types" }
+aster-own = { path = "../aster-own" }
+aster-ir = { path = "../aster-ir" }
+aster-opt = { path = "../aster-opt" }
+aster-wasm = { path = "../aster-wasm" }
+aster-eval = { path = "../aster-eval" }

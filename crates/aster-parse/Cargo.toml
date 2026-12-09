@@ -1,0 +1,9 @@
+[package]
+name = "aster-parse"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster parse crate"
+
+[dependencies]
+aster-lex = { path = "../aster-lex" }

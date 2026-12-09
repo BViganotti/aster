@@ -1,0 +1,12 @@
+[package]
+name = "aster-opt"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster opt crate"
+
+[dependencies]
+aster-ir = { path = "../aster-ir" }
+aster-lex = { path = "../aster-lex" }
+aster-parse = { path = "../aster-parse" }
+aster-types = { path = "../aster-types" }

@@ -1,0 +1,10 @@
+[package]
+name = "aster-types"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster types crate"
+
+[dependencies]
+aster-lex = { path = "../aster-lex" }
+aster-parse = { path = "../aster-parse" }

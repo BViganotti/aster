@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aster-lex",
+    "crates/aster-parse",
+    "crates/aster-types",
+    "crates/aster-own",
+    "crates/aster-ir",
+    "crates/aster-opt",
+    "crates/aster-wasm",
+    "crates/aster-eval",
+    "crates/aster-tools",
+    "crates/aster-play",
+    "crates/aster-self",
+]
+
+[package]
+name = "aster"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster: a small statically typed language workbench"
+default-run = "aster"
+
+[dependencies]
+aster-lex = { path = "crates/aster-lex" }
+aster-parse = { path = "crates/aster-parse" }
+aster-types = { path = "crates/aster-types" }
+aster-own = { path = "crates/aster-own" }
+aster-ir = { path = "crates/aster-ir" }
+aster-opt = { path = "crates/aster-opt" }
+aster-wasm = { path = "crates/aster-wasm" }
+aster-eval = { path = "crates/aster-eval" }
+aster-tools = { path = "crates/aster-tools" }
+aster-play = { path = "crates/aster-play" }
+aster-self = { path = "crates/aster-self" }
+
+[profile.release]
+opt-level = 3

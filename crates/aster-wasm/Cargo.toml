@@ -1,0 +1,13 @@
+[package]
+name = "aster-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aster wasm crate"
+
+[dependencies]
+aster-lex = { path = "../aster-lex" }
+aster-parse = { path = "../aster-parse" }
+aster-types = { path = "../aster-types" }
+aster-ir = { path = "../aster-ir" }
+aster-opt = { path = "../aster-opt" }
